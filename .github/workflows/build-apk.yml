@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Release APK
 
 on:
   push:
@@ -25,11 +25,20 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+      - name: Build Release APK
+        run: ./gradlew assembleRelease
 
-      - name: Upload APK Artifact
+      - name: Sign Release APK
+        run: |
+          KEYSTORE=release-key.jks
+          keytool -genkey -v -keystore $KEYSTORE -alias xnotes -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=xnotes, OU=Dev, O=xnotes, L=Unknown, S=Unknown, C=TR"
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
+          UNSIGNED_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          $APKSIGNER sign --ks $KEYSTORE --ks-pass pass:android --key-pass pass:android --out app-release-signed.apk "$UNSIGNED_APK"
+
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: xnotes-turkce-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: xnotes-turkce-release-apk
+          path: app-release-signed.apk
+
